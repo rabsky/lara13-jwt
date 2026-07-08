@@ -23,11 +23,7 @@ class AuthController extends Controller
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        return response()->json([
-            'access_token' => $token,
-            'token_type' => 'bearer',
-            'expires_in' => Auth::guard('api')->factory()->getTTL() * 60
-        ]);
+        return $this->respondWithToken($token, 'User logged in successfully');
     }
 
     public function register(Request $request)
@@ -46,17 +42,12 @@ class AuthController extends Controller
 
         $token = Auth::guard('api')->login($user);
 
-        return response()->json([
-            'message' => 'User registered successfully',
-            'access_token' => $token,
-            'token_type' => 'bearer',
-            'expires_in' => Auth::guard('api')->factory()->getTTL() * 60
-        ], 201);
+        return $this->respondWithToken($token, 'User registered successfully');
     }
 
     public function logout()
     {
-        JWTAuth::guard('api')->logout();
+        Auth::guard('api')->logout();
 
         return response()->json(['message' => 'Successfully logged out']);
     }
@@ -65,7 +56,18 @@ class AuthController extends Controller
     {
         $token = Auth::guard('api')->refresh();
 
+        return $this->respondWithToken($token);
+    }
+
+    public function me()
+    {
+        return response()->json(Auth::guard('api')->user());
+    }
+
+    protected function respondWithToken(string $token, ?string $message = null)
+    {
         return response()->json([
+            'message' => $message ?? '',
             'access_token' => $token,
             'token_type' => 'bearer',
             'expires_in' => Auth::guard('api')->factory()->getTTL() * 60
